@@ -9,6 +9,7 @@ public class GameState
     public const int WallCell = -2;
 
     private  bool[] walls;
+    private  int[] occupancy;
     private  BlockColor[] blockColors;
     private  Vector2Int[] blockAnchors;
     private  Vector2Int[][] blockOffsets;
@@ -25,12 +26,27 @@ public class GameState
 
     public GameState(LevelData levelData)
     {
+        if (levelData == null)
+        {
+            throw new ArgumentNullException(nameof(levelData));
+        }
+
+        if (levelData.Width <= 0 || levelData.Height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(levelData), "Level dimensions must be positive.");
+        }
+
         Level = levelData;
         Width = levelData.Width;
         Height = levelData.Height;
 
         int cellCount = Width * Height;
         walls = new bool[cellCount];
+        occupancy = new int[cellCount];
+        for (int i = 0; i < cellCount; i++)
+        {
+            occupancy[i] = EmptyCell;
+        }
 
         List<Vector2Int> wallList = levelData.Walls;
         if (wallList != null)
@@ -42,6 +58,7 @@ public class GameState
                 {
                     int idx = ToIndex(wall.x, wall.y);
                     walls[idx] = true;
+                    occupancy[idx] = WallCell;
                 }
             }
         }
@@ -101,8 +118,149 @@ public class GameState
     }
 
 
+    public int GetOccupant(int x, int y)
+    {
+        if (!IsInBounds(x, y))
+        {
+            return WallCell;
+        }
+        return occupancy[ToIndex(x, y)];
+    }
+
+
+    public int GetOccupant(Vector2Int cell)
+    {
+        return GetOccupant(cell.x, cell.y);
+    }
+
+
+    public bool IsValidBlockId(int blockId)
+    {
+        return blockId >= 0 && blockId < BlockCount;
+    }
+
+
+    public Vector2Int GetBlockAnchor(int blockId)
+    {
+        ValidateBlockId(blockId);
+        return blockAnchors[blockId];
+    }
+
+
+    public int GetBlockOffsetCount(int blockId)
+    {
+        ValidateBlockId(blockId);
+        return blockOffsets[blockId].Length;
+    }
+
+
+    public Vector2Int GetBlockOffset(int blockId, int offsetIndex)
+    {
+        ValidateBlockId(blockId);
+        return blockOffsets[blockId][offsetIndex];
+    }
+
+
+    public BlockColor GetBlockColor(int blockId)
+    {
+        ValidateBlockId(blockId);
+        return blockColors[blockId];
+    }
+
+
+    public bool IsBlockExited(int blockId)
+    {
+        ValidateBlockId(blockId);
+        return blockExited[blockId];
+    }
+
+
+    public bool CanBlockMove(int blockId)
+    {
+        ValidateBlockId(blockId);
+        return !blockExited[blockId];
+    }
+
+    
+    public void SetBlockAnchor(int blockId, Vector2Int newAnchor)
+    {
+        ValidateBlockId(blockId);
+        if (blockExited[blockId])
+        {
+            throw new InvalidOperationException($"Cannot move exited Block {blockId}.");
+        }
+        if (blockAnchors[blockId] == newAnchor)
+        {
+            return;
+        }
+        ClearBlock(blockId, blockAnchors[blockId]);
+        blockAnchors[blockId] = newAnchor;
+        MarkBlockOccupied(blockId, newAnchor);
+    }
+
+
+    public void MarkBlockExited(int blockId)
+    {
+        ValidateBlockId(blockId);
+        if (blockExited[blockId])
+        {
+            return;
+        }
+        ClearBlock(blockId, blockAnchors[blockId]);
+        blockExited[blockId] = true;
+        ExitedCount++;
+    }
+
+
+    private void ClearBlock(int blockId, Vector2Int anchor)
+    {
+        Vector2Int[] offsets = blockOffsets[blockId];
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            int x = anchor.x + offsets[i].x;
+            int y = anchor.y + offsets[i].y;
+            if (IsInBounds(x, y))
+            {
+                int idx = ToIndex(x, y);
+                if (occupancy[idx] == blockId)
+                {
+                    occupancy[idx] = walls[idx] ? WallCell : EmptyCell;
+                }
+            }
+        }
+    }
+
+
+    private void MarkBlockOccupied(int blockId, Vector2Int anchor)
+    {
+        Vector2Int[] offsets = blockOffsets[blockId];
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            int x = anchor.x + offsets[i].x;
+            int y = anchor.y + offsets[i].y;
+            if (IsInBounds(x, y))
+            {
+                int idx = ToIndex(x, y);
+                if (!walls[idx])
+                {
+                    occupancy[idx] = blockId;
+                }
+            }
+        }
+    }
+
+
     private int ToIndex(int x, int y)
     {
         return y * Width + x;
+    }
+
+
+    private void ValidateBlockId(int blockId)
+    {
+        if (blockId < 0 || blockId >= BlockCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(blockId), $"Invalid Block ID {blockId}.");
+        }
     }
 }
