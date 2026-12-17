@@ -27,7 +27,18 @@ public class Game : MonoBehaviour
     public int ActiveDragBlockId { get; private set; } = -1;
     public bool IsDragging => ActiveDragBlockId >= 0;
     public bool IsInputLocked => Status == GameStatus.Won || Status == GameStatus.Lost;
+    private Grid2D<Cell> cellGrid;
 
+    [SerializeField] private Cell cellPrefab;
+
+    private Vector2 cellOffset;
+
+
+
+    private void Awake()
+    {
+        Initialize();
+    }
 
 
     private void Update()
@@ -55,15 +66,27 @@ public class Game : MonoBehaviour
     }
 
 
-    public void Initialize(LevelData level)
+    public void Initialize()
     {
-        if (level == null)
+        if (LevelData == null)
         {
-            throw new ArgumentNullException(nameof(level));
+            throw new ArgumentNullException(nameof(LevelData));
         }
 
-        GameState = new GameState(level);
-        RemainingSeconds = Math.Max(0f, level.TimerSeconds);
+        cellGrid = new Grid2D<Cell>(new(LevelData.Width, LevelData.Height));
+
+        cellOffset.x = -0.5f * (LevelData.Width - 1);
+        cellOffset.y = -0.5f * (LevelData.Height - 1);
+        for (int x = 0; x < LevelData.Width; x++)
+        {
+            for (int y = 0; y < LevelData.Height; y++)
+            {
+                cellGrid[x][y] = SpawnCell(x, y);
+            }
+        }
+
+        GameState = new GameState(LevelData);
+        RemainingSeconds = Math.Max(0f, LevelData.TimerSeconds);
         Status = GameStatus.Ready;
         ActiveDragBlockId = -1;
     }
@@ -128,5 +151,23 @@ public class Game : MonoBehaviour
             Status = GameStatus.Lost;
             StatusChanged?.Invoke(Status);
         }
+    }
+
+
+    private Cell SpawnCell(float x, float y)
+    {
+        GameObject cellInstance = Instantiate(
+                cellPrefab.gameObject,
+                new Vector3(x + cellOffset.x, 0, y + cellOffset.y),
+                Quaternion.identity,
+                transform
+            );
+
+        if (cellInstance.TryGetComponent(out Cell cell))
+        {
+
+        }
+
+        return cell;
     }
 }
