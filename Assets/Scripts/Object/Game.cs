@@ -23,6 +23,8 @@ public class Game : MonoBehaviour
     [SerializeField] private MouseDragManager mouseDragManager;
     [SerializeField] private Cell cellPrefab;
     [SerializeField] private Block blockPrefab;
+    [SerializeField] private GameObject wallPrefab;
+    [SerializeField] private GameObject gatePrefab;
     [SerializeField] private ColorPalette colorPalette;
 
     public GameState GameState;
@@ -34,6 +36,8 @@ public class Game : MonoBehaviour
     public bool IsInputLocked => Status == GameStatus.Won || Status == GameStatus.Lost;
     private Grid2D<Cell> cellGrid;
     private List<Block> blockList;
+    private List<GameObject> wallList;
+    private List<GameObject> gateList;
 
     private Vector2 cellOffset;
 
@@ -76,8 +80,8 @@ public class Game : MonoBehaviour
         
         SpawnCells();
         SpawnBlocks();
-        //SpawnWalls();
-        //SpawnGates();
+        SpawnWalls();
+        SpawnGates();
 
         GameState = new GameState(LevelData);
         RemainingSeconds = Math.Max(0f, LevelData.TimerSeconds);
@@ -214,6 +218,75 @@ public class Game : MonoBehaviour
 
             blockList.Add(newBlock);
         }
+    }
+
+
+    private void SpawnWalls()
+    {
+        HashSet<Vector2Int> gateBorderCells = new HashSet<Vector2Int>();
+        for (int i = 0; i < LevelData.Gates.Count; i++) {
+            GateData gate = LevelData.Gates[i];
+
+            if (gate.Span < 1)
+            {
+                continue;
+            }
+
+            Vector2Int outwardDirection = GateData.GetGateDirectionVector(gate.OutwardDirection);
+            Vector2Int spanDirection = GateData.GetSpanDirectionVector(gate.OutwardDirection);
+            for (int span = 0; span < gate.Span; span++)
+            {
+                gateBorderCells.Add(gate.AnchorCell + outwardDirection + spanDirection * span);
+            }
+        }
+
+        HashSet<Vector2Int> wallCells = new HashSet<Vector2Int>();
+
+        for (int x = -1; x <= LevelData.Width; x++) {
+            wallCells.Add(new Vector2Int(x, -1));
+            wallCells.Add(new Vector2Int(x, LevelData.Height));
+        }
+
+        for (int y = 0; y < LevelData.Height; y++) {
+            wallCells.Add(new Vector2Int(-1, y));
+            wallCells.Add(new Vector2Int(LevelData.Width, y));
+        }
+
+        for (int i = 0; i < LevelData.Walls.Count; i++) {
+            Vector2Int wall = LevelData.Walls[i];
+            if (wall.x >= 0 && wall.x < LevelData.Width && wall.y >= 0 && wall.y < LevelData.Height) {
+                wallCells.Add(wall);
+            }
+        }
+
+        wallCells.ExceptWith(gateBorderCells);
+
+        wallList = new List<GameObject>(wallCells.Count);
+        Vector3 prefabScale = wallPrefab.transform.localScale;
+        Vector3 wallScale = new Vector3(Cell.CELL_SIZE * prefabScale.x, prefabScale.y, Cell.CELL_SIZE * prefabScale.z);
+        float wallY = wallScale.y * 0.5f;
+
+        foreach (Vector2Int cellPosition in wallCells)
+        {
+            Vector3 worldPos = new Vector3(
+                cellPosition.x * Cell.CELL_SIZE + cellOffset.x,
+                wallY,
+                cellPosition.y * Cell.CELL_SIZE + cellOffset.y
+            );
+
+            GameObject wall = Instantiate(wallPrefab, worldPos, Quaternion.identity, transform);
+            wall.name = $"Wall_{cellPosition.x}_{cellPosition.y}";
+            wall.transform.localScale = wallScale;
+            wallList.Add(wall);
+        }
+
+        Physics.SyncTransforms();
+    }
+
+
+    private void SpawnGates()
+    {
+        
     }
 
 
