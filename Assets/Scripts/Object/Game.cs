@@ -21,14 +21,17 @@ public class Game : MonoBehaviour
     public event Action<GameStatus> StatusChanged;
 
     [SerializeField] private MouseDragManager mouseDragManager;
+    [SerializeField] private BoardCamera boardCamera;
     [SerializeField] private Cell cellPrefab;
     [SerializeField] private Block blockPrefab;
     [SerializeField] private GameObject wallPrefab;
     [SerializeField] private Gate gatePrefab;
     [SerializeField] private ColorPalette colorPalette;
+    [SerializeField] private LevelDatalog levelDatalog;
 
     public GameState GameState;
     public LevelData LevelData;
+    public bool HasNextLevel => levelDatalog != null && currentLevelIndex + 1 < levelDatalog.Count;
     public GameStatus Status { get; private set; }
     public float RemainingSeconds { get; private set; }
     public int ActiveDragBlockId { get; private set; } = -1;
@@ -38,6 +41,7 @@ public class Game : MonoBehaviour
     private List<Block> blockList;
     private List<GameObject> wallList;
     private List<Gate> gateList;
+    private int currentLevelIndex;
 
     private Vector2 cellOffset;
 
@@ -45,6 +49,15 @@ public class Game : MonoBehaviour
 
     private void Awake()
     {
+        mouseDragManager.DragStarted += OnMouseDragStarted;
+        mouseDragManager.DragHovered += OnMouseDragHovered;
+        mouseDragManager.DragReleased += OnMouseDragReleased;
+
+        if (levelDatalog != null && levelDatalog.Count > 0)
+        {
+            LevelData = levelDatalog.GetLevel(currentLevelIndex);
+        }
+
         Initialize();
     }
 
@@ -75,6 +88,10 @@ public class Game : MonoBehaviour
             throw new ArgumentNullException(nameof(LevelData));
         }
 
+        mouseDragManager.CancelDrag();
+        mouseDragManager.IsInputLocked = false;
+        ClearBoard();
+
         cellOffset.x = -0.5f * (LevelData.Width - 1) * Cell.CELL_SIZE;
         cellOffset.y = -0.5f * (LevelData.Height - 1) * Cell.CELL_SIZE;
         
@@ -84,14 +101,19 @@ public class Game : MonoBehaviour
         SpawnGates();
         Physics.SyncTransforms();
 
+        if (boardCamera != null)
+        {
+            boardCamera.SetBoardSize(LevelData.Width, LevelData.Height);
+        }
+
         GameState = new GameState(LevelData);
         RemainingSeconds = Math.Max(0f, LevelData.TimerSeconds);
         Status = GameStatus.Ready;
         ActiveDragBlockId = -1;
 
-        mouseDragManager.DragStarted += OnMouseDragStarted;
-        mouseDragManager.DragHovered += OnMouseDragHovered;
-        mouseDragManager.DragReleased += OnMouseDragReleased;
+        Reset?.Invoke();
+        TimerChanged?.Invoke(RemainingSeconds);
+        StatusChanged?.Invoke(Status);
     }
 
 
@@ -99,6 +121,7 @@ public class Game : MonoBehaviour
     {
         if (IsInputLocked || IsDragging || !GameState.CanBlockMove(draggingBlock.BlockId))
         {
+            mouseDragManager.CancelDrag();
             return;
         }
 
@@ -159,6 +182,8 @@ public class Game : MonoBehaviour
         if (GameState.RemainingBlockCount == 0 && Status == GameStatus.Playing)
         {
             Status = GameStatus.Won;
+            mouseDragManager.CancelDrag();
+            mouseDragManager.IsInputLocked = true;
             StatusChanged?.Invoke(Status);
         }
     }
@@ -168,9 +193,22 @@ public class Game : MonoBehaviour
     {
         if (RemainingSeconds <= 0f && GameState.RemainingBlockCount > 0)
         {
+            mouseDragManager.CancelDrag();
+            mouseDragManager.IsInputLocked = true;
             ActiveDragBlockId = -1;
             Status = GameStatus.Lost;
             StatusChanged?.Invoke(Status);
+        }
+    }
+
+
+    private void ClearBoard()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = transform.GetChild(i).gameObject;
+            child.SetActive(false);
+            Destroy(child);
         }
     }
 
@@ -185,7 +223,7 @@ public class Game : MonoBehaviour
             {
                 cellGrid[x][y] = Instantiate(
                     cellPrefab,
-                    new Vector3(x + cellOffset.x, 0, y + cellOffset.y),
+                    new Vector3(x * Cell.CELL_SIZE + cellOffset.x, 0, y * Cell.CELL_SIZE + cellOffset.y),
                     Quaternion.identity,
                     transform
                 );
@@ -214,7 +252,7 @@ public class Game : MonoBehaviour
                     i, 
                     blockDataList[i].Offsets, 
                     colorPalette.GetColor(blockDataList[i].Color), 
-                    new Vector3(blockDataList[i].GridPosition.x + cellOffset.x, Block.BLOCK_Y_LEVEL, blockDataList[i].GridPosition.y + cellOffset.y)
+                    new Vector3(blockDataList[i].GridPosition.x * Cell.CELL_SIZE + cellOffset.x, Block.BLOCK_Y_LEVEL, blockDataList[i].GridPosition.y * Cell.CELL_SIZE + cellOffset.y)
                 );
 
             blockList.Add(newBlock);
@@ -334,14 +372,20 @@ public class Game : MonoBehaviour
 
     public void Restart()
     {
-        LevelData level = LevelData;
-        GameState = new GameState(level);
-        ActiveDragBlockId = -1;
-        RemainingSeconds = Math.Max(0f, level.TimerSeconds);
-        Status = GameStatus.Ready;
-        Reset?.Invoke();
-        TimerChanged?.Invoke(RemainingSeconds);
-        StatusChanged?.Invoke(Status);
+        Initialize();
+    }
+
+
+    public void NextLevel()
+    {
+        if (!HasNextLevel)
+        {
+            return;
+        }
+
+        currentLevelIndex++;
+        LevelData = levelDatalog.GetLevel(currentLevelIndex);
+        Initialize();
     }
 
 
@@ -349,6 +393,8 @@ public class Game : MonoBehaviour
     {
         GameState.MarkBlockExited(blockId);
         ActiveDragBlockId = -1;
+        mouseDragManager.CancelDrag();
+        blockList[blockId].PlayExitAndDestroy();
         BlockExited?.Invoke(blockId, gateIndex, exitPosition);
 
         CheckForWin();

@@ -14,7 +14,7 @@ public class WinLevelUI : MonoBehaviour
     private void Start()
     {
         panel.SetActive(false);
-        nextLevelButton.onClick.AddListener(() => NextLevelClicked?.Invoke());
+        nextLevelButton.onClick.AddListener(OnNextLevelClicked);
         replayButton.onClick.AddListener(game.Restart);
         game.StatusChanged += OnStatusChanged;
     }
@@ -24,8 +24,15 @@ public class WinLevelUI : MonoBehaviour
         game.StatusChanged -= OnStatusChanged;
     }
 
+    private void OnNextLevelClicked()
+    {
+        NextLevelClicked?.Invoke();
+        game.NextLevel();
+    }
+
     private void OnStatusChanged(GameStatus status)
     {
         panel.SetActive(status == GameStatus.Won);
+        nextLevelButton.interactable = game.HasNextLevel;
     }
 }

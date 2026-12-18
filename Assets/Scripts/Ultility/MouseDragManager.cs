@@ -15,6 +15,8 @@ public class MouseDragManager : MonoBehaviour
     [SerializeField] private LayerMask blockLayerMask = ~0;
     [SerializeField] private LayerMask cellLayerMask = ~0;
 
+    public bool IsInputLocked { get; set; }
+
     private Block currentHoldingBlock = null;
     private Vector2Int currentHoveringCellPosition = new Vector2Int(-99, -99);
     private Plane dragPlane;
@@ -32,7 +34,7 @@ public class MouseDragManager : MonoBehaviour
 
     private void Update()
     {
-        if (Mouse.current == null) {
+        if (Mouse.current == null || IsInputLocked) {
             return;
         }
 
@@ -53,6 +55,19 @@ public class MouseDragManager : MonoBehaviour
 
             HoverOverCell();
         }
+    }
+
+
+    public void CancelDrag()
+    {
+        if (currentHoldingBlock == null) {
+            return;
+        }
+
+        currentHoldingBlock.SetLocalHitPoint(Vector3.zero);
+        currentHoldingBlock.StopMoving();
+        currentHoldingBlock = null;
+        currentHoveringCellPosition = new Vector2Int(-99, -99);
     }
 
 

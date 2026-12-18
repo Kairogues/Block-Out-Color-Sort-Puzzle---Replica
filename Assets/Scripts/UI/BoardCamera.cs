@@ -20,6 +20,12 @@ public class BoardCamera : MonoBehaviour
         FitBoard();
     }
 
+    public void SetBoardSize(int width, int height)
+    {
+        boardWidth = width;
+        boardHeight = height;
+    }
+
     private void FitBoard()
     {
         float boardWorldWidth = boardWidth * cellSize;

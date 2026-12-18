@@ -210,7 +210,6 @@ GameObject:
   - component: {fileID: 247804323}
   - component: {fileID: 247804322}
   - component: {fileID: 247804321}
-  - component: {fileID: 247804324}
   m_Layer: 5
   m_Name: GameOver
   m_TagString: Untagged
@@ -279,7 +278,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0, g: 0, b: 0, a: 0.75686276}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -309,7 +308,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 247804319}
+  m_GameObject: {fileID: 1984537345}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8eb2456a67f90914b9267b87de496762, type: 3}
@@ -1134,7 +1133,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &577522653
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1227,7 +1226,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -1263,8 +1262,6 @@ GameObject:
   - component: {fileID: 594832317}
   - component: {fileID: 594832316}
   - component: {fileID: 594832315}
-  - component: {fileID: 594832314}
-  - component: {fileID: 594832313}
   m_Layer: 5
   m_Name: WinLevel
   m_TagString: Untagged
@@ -1300,7 +1297,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 594832311}
+  m_GameObject: {fileID: 1984537345}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b5d3ffcb26cf7f949be9c1c015439f29, type: 3}
@@ -1309,21 +1306,6 @@ MonoBehaviour:
   game: {fileID: 1975974656}
   panel: {fileID: 594832311}
   nextLevelButton: {fileID: 542946362}
-  replayButton: {fileID: 1725549869}
---- !u!114 &594832314
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 594832311}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8eb2456a67f90914b9267b87de496762, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameOverUI
-  game: {fileID: 1975974656}
-  panel: {fileID: 594832311}
   replayButton: {fileID: 1725549869}
 --- !u!114 &594832315
 MonoBehaviour:
@@ -1365,7 +1347,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0, g: 0, b: 0, a: 0.75686276}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -1644,7 +1626,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1242001345
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2218,11 +2200,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game
   mouseDragManager: {fileID: 738694999}
+  boardCamera: {fileID: 330585548}
   cellPrefab: {fileID: 1267308653793030549, guid: 1ed6f5a1b7454d74c9132046a615d75e, type: 3}
   blockPrefab: {fileID: 6441286702098231829, guid: b577157679a676e4a8ce38dbb093911d, type: 3}
   wallPrefab: {fileID: 290758867335403677, guid: 3583148c25ad4044cbdd8d3d913a5b2f, type: 3}
   gatePrefab: {fileID: 8107826066272177821, guid: 1eabc3ba071e564499e92d45029ed86c, type: 3}
   colorPalette: {fileID: 11400000, guid: a61be99229692fe4b9ac64f65678ed7c, type: 2}
+  levelDatalog: {fileID: 11400000, guid: 758ccf96cb134bc88c089b074b4a7b82, type: 2}
   LevelData: {fileID: 11400000, guid: 4056e50ca38bc3b4aad5795d586c0fa9, type: 2}
 --- !u!1 &1984537345
 GameObject:
@@ -2236,6 +2220,8 @@ GameObject:
   - component: {fileID: 1984537348}
   - component: {fileID: 1984537347}
   - component: {fileID: 1984537346}
+  - component: {fileID: 247804324}
+  - component: {fileID: 594832313}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2319,10 +2305,10 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 247804320}
-  - {fileID: 594832312}
   - {fileID: 1242001345}
   - {fileID: 577522653}
+  - {fileID: 247804320}
+  - {fileID: 594832312}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}

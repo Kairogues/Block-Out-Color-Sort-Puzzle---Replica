@@ -52,6 +52,18 @@ MonoBehaviour:
     freezeCount: 0
   gates:
   - color: 0
-    anchorCell: {x: 0, y: 0}
+    anchorCell: {x: 1, y: 0}
     outwardDirection: 1
+    span: 2
+  - color: 1
+    anchorCell: {x: 4, y: 1}
+    outwardDirection: 3
+    span: 2
+  - color: 2
+    anchorCell: {x: 0, y: 2}
+    outwardDirection: 2
+    span: 2
+  - color: 3
+    anchorCell: {x: 2, y: 4}
+    outwardDirection: 0
     span: 2

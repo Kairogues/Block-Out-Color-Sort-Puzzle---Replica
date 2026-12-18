@@ -78,6 +78,7 @@ public class Block : MonoBehaviour
     public void PlayExitAndDestroy()
     {
         isExiting = true;
+        gameObject.SetActive(false);
         Destroy(gameObject);
     }
 

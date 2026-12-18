@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42660512217e368408c51546ac9b229b, type: 3}
+  m_Name: LevelDatalog
+  m_EditorClassIdentifier: Assembly-CSharp::LevelDatalog
+  levels:
+  - {fileID: 11400000, guid: 4056e50ca38bc3b4aad5795d586c0fa9, type: 2}
+  - {fileID: 11400000, guid: 1e9d5544232c4162b00ac64ef97b5ecb, type: 2}
+  - {fileID: 11400000, guid: a3b7c9d1e2f4485a9b6c7d8e9f0a1b3c, type: 2}
+  - {fileID: 11400000, guid: b4c8d0e2f3a5496b8c7d8e9f0a1b2c4d, type: 2}
+  - {fileID: 11400000, guid: c5d9e1f3a4b6407c9d8e9f0a1b2c3d5e, type: 2}
