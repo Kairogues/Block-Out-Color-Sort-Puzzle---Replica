@@ -20,6 +20,7 @@ public class Game : MonoBehaviour
     public event Action Reset;
     public event Action<GameStatus> StatusChanged;
 
+    [SerializeField] private MouseDragManager mouseDragManager;
     [SerializeField] private Cell cellPrefab;
     [SerializeField] private Block blockPrefab;
     [SerializeField] private ColorPalette colorPalette;
@@ -88,6 +89,28 @@ public class Game : MonoBehaviour
         RemainingSeconds = Math.Max(0f, LevelData.TimerSeconds);
         Status = GameStatus.Ready;
         ActiveDragBlockId = -1;
+
+        mouseDragManager.DragStarted += OnMouseDragStarted;
+        mouseDragManager.DragHovered += OnMouseDragHovered;
+        mouseDragManager.DragReleased += OnMouseDragReleased;
+    }
+
+
+    private void OnMouseDragStarted(Block draggingBlock)
+    {
+        
+    }
+
+
+    private void OnMouseDragHovered(Vector2Int cellPosition)
+    {
+        
+    }
+
+
+    private void OnMouseDragReleased()
+    {
+        
     }
 
 
@@ -167,6 +190,8 @@ public class Game : MonoBehaviour
                     Quaternion.identity,
                     transform
                 );
+
+                cellGrid[x][y].Initialize(new(x, y));
             }
         }
     }
@@ -196,99 +221,4 @@ public class Game : MonoBehaviour
             blockList.Add(newBlock);
         }
     }
-
-
-    public bool UpdateDragAnchor(Vector2Int candidateAnchor)
-    {
-        if (!IsDragging || Status != GameStatus.Playing)
-        {
-            return false;
-        }
-
-        int blockId = ActiveDragBlockId;
-        if (!GameRule.TryFindShortestPath(GameState, blockId, candidateAnchor, _pathBuffer))
-        {
-            return false;
-        }
-
-        Vector2Int originalAnchor = GameState.GetBlockAnchor(blockId);
-        for (int i = 0; i < _pathBuffer.Count; i++)
-        {
-            Vector2Int stepAnchor = _pathBuffer[i];
-            if (GameRule.TryFindMatchingGateExit(GameState, blockId, stepAnchor, out int gateIndex))
-            {
-                if (stepAnchor != originalAnchor)
-                {
-                    GameState.SetBlockAnchor(blockId, stepAnchor);
-                    BlockMoved?.Invoke(blockId, originalAnchor, stepAnchor);
-                }
-                HandleBlockExit(blockId, gateIndex, stepAnchor);
-                return true;
-            }
-        }
-        if (candidateAnchor != originalAnchor)
-        {
-            GameState.SetBlockAnchor(blockId, candidateAnchor);
-            BlockMoved?.Invoke(blockId, originalAnchor, candidateAnchor);
-        }
-        return true;
-    }
-
-
-    public bool TryGetActiveBlockAnchor(int blockId, out Vector2Int anchor)
-    {
-        if (GameState.IsValidBlockId(blockId) && !GameState.IsBlockExited(blockId))
-        {
-            anchor = GameState.GetBlockAnchor(blockId);
-            return true;
-        }
-        anchor = Vector2Int.zero;
-        return false;
-    }
-
-
-    public void Restart()
-    {
-        LevelData level = LevelData;
-        GameState = new GameState(level);
-        ActiveDragBlockId = -1;
-        RemainingSeconds = Math.Max(0f, level.TimerSeconds);
-        Status = GameStatus.Ready;
-        Reset?.Invoke();
-        TimerChanged?.Invoke(RemainingSeconds);
-        StatusChanged?.Invoke(Status);
-    }
-
-
-    private void HandleBlockExit(int blockId, int gateIndex, Vector2Int exitAnchor)
-    {
-        GameState.MarkBlockExited(blockId);
-        ActiveDragBlockId = -1;
-        BlockExited?.Invoke(blockId, gateIndex, exitAnchor);
-        //if (DidAnyFrozenCountChange())
-        //{
-        //    FrozenCountsChanged?.Invoke();
-        //}
-        CheckForWin();
-    }
-
-    /*
-    private bool DidAnyFrozenCountChange()
-    {
-        int newExitedCount = GameState.ExitedCount;
-        for (int i = 0; i < GameState.BlockCount; i++)
-        {
-            if (GameState.IsBlockExited(i))
-            {
-                continue;
-            }
-            int initialFreeze = GameState.GetInitialFreezeCount(i);
-            if (initialFreeze > 0 && initialFreeze >= newExitedCount)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-    */
 }
