@@ -13,15 +13,16 @@ public enum BlockColor
     Pink = 7
 }
 
+[System.Serializable]
 public class BlockData
 {
     [SerializeField] private BlockColor color = BlockColor.Red;
-    [SerializeField] private Vector2Int anchor;
+    [SerializeField] private Vector2Int worldPosition;
     [SerializeField] private List<Vector2Int> offsets = new List<Vector2Int> { Vector2Int.zero };
     [SerializeField] private int freezeCount;
 
     public BlockColor Color => color;
-    public Vector2Int Anchor => anchor;
+    public Vector2Int WorldPosition => worldPosition;
     public List<Vector2Int> Offsets => offsets;
     public int FreezeCount => freezeCount;
 }

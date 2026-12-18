@@ -8,6 +8,7 @@ public enum GateDirection
     Right = 3
 }
 
+[System.Serializable]
 public class GateData
 {
     [SerializeField] private BlockColor color = BlockColor.Red;

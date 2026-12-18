@@ -20,6 +20,10 @@ public class Game : MonoBehaviour
     public event Action Reset;
     public event Action<GameStatus> StatusChanged;
 
+    [SerializeField] private Cell cellPrefab;
+    [SerializeField] private Block blockPrefab;
+    [SerializeField] private ColorPalette colorPalette;
+
     public GameState GameState;
     public LevelData LevelData;
     public GameStatus Status { get; private set; }
@@ -28,8 +32,7 @@ public class Game : MonoBehaviour
     public bool IsDragging => ActiveDragBlockId >= 0;
     public bool IsInputLocked => Status == GameStatus.Won || Status == GameStatus.Lost;
     private Grid2D<Cell> cellGrid;
-
-    [SerializeField] private Cell cellPrefab;
+    private List<Block> blockList;
 
     private Vector2 cellOffset;
 
@@ -73,17 +76,13 @@ public class Game : MonoBehaviour
             throw new ArgumentNullException(nameof(LevelData));
         }
 
-        cellGrid = new Grid2D<Cell>(new(LevelData.Width, LevelData.Height));
-
-        cellOffset.x = -0.5f * (LevelData.Width - 1);
-        cellOffset.y = -0.5f * (LevelData.Height - 1);
-        for (int x = 0; x < LevelData.Width; x++)
-        {
-            for (int y = 0; y < LevelData.Height; y++)
-            {
-                cellGrid[x][y] = SpawnCell(x, y);
-            }
-        }
+        cellOffset.x = -0.5f * (LevelData.Width - 1) * Cell.CELL_SIZE;
+        cellOffset.y = -0.5f * (LevelData.Height - 1) * Cell.CELL_SIZE;
+        
+        SpawnCells();
+        SpawnBlocks();
+        //SpawnWalls();
+        //SpawnGates();
 
         GameState = new GameState(LevelData);
         RemainingSeconds = Math.Max(0f, LevelData.TimerSeconds);
@@ -154,20 +153,142 @@ public class Game : MonoBehaviour
     }
 
 
-    private Cell SpawnCell(float x, float y)
+    private void SpawnCells()
     {
-        GameObject cellInstance = Instantiate(
-                cellPrefab.gameObject,
-                new Vector3(x + cellOffset.x, 0, y + cellOffset.y),
-                Quaternion.identity,
-                transform
-            );
+        cellGrid = new Grid2D<Cell>(new(LevelData.Width, LevelData.Height));
 
-        if (cellInstance.TryGetComponent(out Cell cell))
+        for (int x = 0; x < LevelData.Width; x++)
         {
+            for (int y = 0; y < LevelData.Height; y++)
+            {
+                cellGrid[x][y] = Instantiate(
+                    cellPrefab,
+                    new Vector3(x + cellOffset.x, 0, y + cellOffset.y),
+                    Quaternion.identity,
+                    transform
+                );
+            }
+        }
+    }
 
+
+    private void SpawnBlocks()
+    {
+        blockList = new List<Block>(LevelData.Blocks.Count);
+        List<BlockData> blockDataList = LevelData.Blocks;
+
+        for (int i = 0; i < LevelData.Blocks.Count; i++)
+        {
+            Block newBlock = Instantiate(
+                    blockPrefab,
+                    transform.position,
+                    Quaternion.identity,
+                    transform
+                );
+
+            newBlock.Initialize(
+                    i, 
+                    blockDataList[i].Offsets, 
+                    colorPalette.GetColor(blockDataList[i].Color), 
+                    new Vector3(blockDataList[i].WorldPosition.x + cellOffset.x, Block.BLOCK_Y_LEVEL, blockDataList[i].WorldPosition.y + cellOffset.y)
+                );
+
+            blockList.Add(newBlock);
+        }
+    }
+
+
+    public bool UpdateDragAnchor(Vector2Int candidateAnchor)
+    {
+        if (!IsDragging || Status != GameStatus.Playing)
+        {
+            return false;
         }
 
-        return cell;
+        int blockId = ActiveDragBlockId;
+        if (!GameRule.TryFindShortestPath(GameState, blockId, candidateAnchor, _pathBuffer))
+        {
+            return false;
+        }
+
+        Vector2Int originalAnchor = GameState.GetBlockAnchor(blockId);
+        for (int i = 0; i < _pathBuffer.Count; i++)
+        {
+            Vector2Int stepAnchor = _pathBuffer[i];
+            if (GameRule.TryFindMatchingGateExit(GameState, blockId, stepAnchor, out int gateIndex))
+            {
+                if (stepAnchor != originalAnchor)
+                {
+                    GameState.SetBlockAnchor(blockId, stepAnchor);
+                    BlockMoved?.Invoke(blockId, originalAnchor, stepAnchor);
+                }
+                HandleBlockExit(blockId, gateIndex, stepAnchor);
+                return true;
+            }
+        }
+        if (candidateAnchor != originalAnchor)
+        {
+            GameState.SetBlockAnchor(blockId, candidateAnchor);
+            BlockMoved?.Invoke(blockId, originalAnchor, candidateAnchor);
+        }
+        return true;
     }
+
+
+    public bool TryGetActiveBlockAnchor(int blockId, out Vector2Int anchor)
+    {
+        if (GameState.IsValidBlockId(blockId) && !GameState.IsBlockExited(blockId))
+        {
+            anchor = GameState.GetBlockAnchor(blockId);
+            return true;
+        }
+        anchor = Vector2Int.zero;
+        return false;
+    }
+
+
+    public void Restart()
+    {
+        LevelData level = LevelData;
+        GameState = new GameState(level);
+        ActiveDragBlockId = -1;
+        RemainingSeconds = Math.Max(0f, level.TimerSeconds);
+        Status = GameStatus.Ready;
+        Reset?.Invoke();
+        TimerChanged?.Invoke(RemainingSeconds);
+        StatusChanged?.Invoke(Status);
+    }
+
+
+    private void HandleBlockExit(int blockId, int gateIndex, Vector2Int exitAnchor)
+    {
+        GameState.MarkBlockExited(blockId);
+        ActiveDragBlockId = -1;
+        BlockExited?.Invoke(blockId, gateIndex, exitAnchor);
+        //if (DidAnyFrozenCountChange())
+        //{
+        //    FrozenCountsChanged?.Invoke();
+        //}
+        CheckForWin();
+    }
+
+    /*
+    private bool DidAnyFrozenCountChange()
+    {
+        int newExitedCount = GameState.ExitedCount;
+        for (int i = 0; i < GameState.BlockCount; i++)
+        {
+            if (GameState.IsBlockExited(i))
+            {
+                continue;
+            }
+            int initialFreeze = GameState.GetInitialFreezeCount(i);
+            if (initialFreeze > 0 && initialFreeze >= newExitedCount)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    */
 }
