@@ -19,7 +19,7 @@ MonoBehaviour:
   walls: []
   blocks:
   - color: 0
-    worldPosition: {x: 1, y: 0}
+    gridPosition: {x: 0, y: 0}
     offsets:
     - {x: 0, y: 0}
     - {x: 1, y: 0}
@@ -27,9 +27,31 @@ MonoBehaviour:
     - {x: 1, y: 1}
     freezeCount: 0
   - color: 1
-    worldPosition: {x: 1, y: 2}
+    gridPosition: {x: 3, y: 0}
     offsets:
     - {x: 0, y: 0}
     - {x: 1, y: 0}
+    - {x: 0, y: 1}
+    - {x: 1, y: 1}
     freezeCount: 0
-  gates: []
+  - color: 2
+    gridPosition: {x: 0, y: 3}
+    offsets:
+    - {x: 0, y: 0}
+    - {x: 1, y: 0}
+    - {x: 0, y: 1}
+    - {x: 1, y: 1}
+    freezeCount: 0
+  - color: 3
+    gridPosition: {x: 3, y: 3}
+    offsets:
+    - {x: 0, y: 0}
+    - {x: 1, y: 0}
+    - {x: 0, y: 1}
+    - {x: 1, y: 1}
+    freezeCount: 0
+  gates:
+  - color: 0
+    anchorCell: {x: 0, y: 0}
+    outwardDirection: 1
+    span: 2
