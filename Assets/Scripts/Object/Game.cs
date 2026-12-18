@@ -24,7 +24,7 @@ public class Game : MonoBehaviour
     [SerializeField] private Cell cellPrefab;
     [SerializeField] private Block blockPrefab;
     [SerializeField] private GameObject wallPrefab;
-    [SerializeField] private GameObject gatePrefab;
+    [SerializeField] private Gate gatePrefab;
     [SerializeField] private ColorPalette colorPalette;
 
     public GameState GameState;
@@ -37,7 +37,7 @@ public class Game : MonoBehaviour
     private Grid2D<Cell> cellGrid;
     private List<Block> blockList;
     private List<GameObject> wallList;
-    private List<GameObject> gateList;
+    private List<Gate> gateList;
 
     private Vector2 cellOffset;
 
@@ -82,6 +82,7 @@ public class Game : MonoBehaviour
         SpawnBlocks();
         SpawnWalls();
         SpawnGates();
+        Physics.SyncTransforms();
 
         GameState = new GameState(LevelData);
         RemainingSeconds = Math.Max(0f, LevelData.TimerSeconds);
@@ -279,14 +280,43 @@ public class Game : MonoBehaviour
             wall.transform.localScale = wallScale;
             wallList.Add(wall);
         }
-
-        Physics.SyncTransforms();
     }
 
 
     private void SpawnGates()
     {
-        
+        gateList = new List<Gate>(LevelData.Gates.Count);
+        List<GateData> gateDataList = LevelData.Gates;
+
+        for (int i = 0; i < gateDataList.Count; i++)
+        {
+            GateData gateData = gateDataList[i];
+            if (gateData.Span < 1)
+            {
+                continue;
+            }
+
+            Vector2Int outwardDirection = GateData.GetGateDirectionVector(gateData.OutwardDirection);
+            Vector2Int originCell = gateData.AnchorCell + outwardDirection;
+
+            Gate newGate = Instantiate(
+                gatePrefab,
+                transform.position,
+                Quaternion.identity,
+                transform
+            );
+
+            newGate.name = $"Gate_{i}_{gateData.Color}";
+            newGate.Initialize(
+                i,
+                gateData.OutwardDirection,
+                gateData.Span,
+                colorPalette.GetColor(gateData.Color),
+                new Vector3(originCell.x * Cell.CELL_SIZE + cellOffset.x, Gate.GATE_Y_LEVEL, originCell.y * Cell.CELL_SIZE + cellOffset.y)
+            );
+
+            gateList.Add(newGate);
+        }
     }
 
 
