@@ -17,12 +17,12 @@ public enum BlockColor
 public class BlockData
 {
     [SerializeField] private BlockColor color = BlockColor.Red;
-    [SerializeField] private Vector2Int worldPosition;
+    [SerializeField] private Vector2Int gridPosition;
     [SerializeField] private List<Vector2Int> offsets = new List<Vector2Int> { Vector2Int.zero };
     [SerializeField] private int freezeCount;
 
     public BlockColor Color => color;
-    public Vector2Int WorldPosition => worldPosition;
+    public Vector2Int GridPosition => gridPosition;
     public List<Vector2Int> Offsets => offsets;
     public int FreezeCount => freezeCount;
 }

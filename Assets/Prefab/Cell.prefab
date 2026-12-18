@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 1648217009593465248}
   - component: {fileID: 1267308653793030549}
   - component: {fileID: 8722880708394323313}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Cell
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46,6 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8081f4b9cfb151c4aa8230f41f54b990, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Cell
+  CellPosition: {x: 0, y: 0}
 --- !u!65 &8722880708394323313
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -66,7 +67,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Center: {x: 0, y: -0.49, z: 0}
 --- !u!1 &8922614529795618898
 GameObject:
   m_ObjectHideFlags: 0
@@ -78,7 +79,7 @@ GameObject:
   - component: {fileID: 1873910519369099652}
   - component: {fileID: 4547116670145467228}
   - component: {fileID: 426252705330234211}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: CellVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -11,7 +11,7 @@ public class GameState
     private  bool[] walls;
     private  int[] occupancy;
     private  BlockColor[] blockColors;
-    private  Vector2Int[] blockAnchors;
+    private  Vector2Int[] blockPositions;
     private  Vector2Int[][] blockOffsets;
     private  bool[] blockExited;
 
@@ -65,7 +65,7 @@ public class GameState
 
         List<BlockData> blockList = levelData.Blocks;
         BlockCount = blockList != null ? blockList.Count : 0;
-        blockAnchors = new Vector2Int[BlockCount];
+        blockPositions = new Vector2Int[BlockCount];
         blockExited = new bool[BlockCount];
         blockOffsets = new Vector2Int[BlockCount][];
         blockColors = new BlockColor[BlockCount];
@@ -73,7 +73,7 @@ public class GameState
         for (int blockId = 0; blockId < BlockCount; blockId++)
         {
             BlockData blockdata = blockList[blockId];
-            blockAnchors[blockId] = blockdata.Anchor;
+            blockPositions[blockId] = blockdata.GridPosition;
             blockColors[blockId] = blockdata.Color;
 
             List<Vector2Int> srcOffsets = blockdata.Offsets;
@@ -90,6 +90,8 @@ public class GameState
             {
                 blockOffsets[blockId] = new[] { Vector2Int.zero };
             }
+
+            MarkBlockOccupied(blockId, blockPositions[blockId]);
         }
     }
 
@@ -134,16 +136,23 @@ public class GameState
     }
 
 
+    public bool IsCellBlocked(int x, int y, int movingBlockId)
+    {
+        int occupant = GetOccupant(x, y);
+        return occupant != EmptyCell && occupant != movingBlockId;
+    }
+
+
     public bool IsValidBlockId(int blockId)
     {
         return blockId >= 0 && blockId < BlockCount;
     }
 
 
-    public Vector2Int GetBlockAnchor(int blockId)
+    public Vector2Int GetBlockPosition(int blockId)
     {
         ValidateBlockId(blockId);
-        return blockAnchors[blockId];
+        return blockPositions[blockId];
     }
 
 
@@ -182,20 +191,20 @@ public class GameState
     }
 
     
-    public void SetBlockAnchor(int blockId, Vector2Int newAnchor)
+    public void SetBlockPosition(int blockId, Vector2Int newPosition)
     {
         ValidateBlockId(blockId);
         if (blockExited[blockId])
         {
             throw new InvalidOperationException($"Cannot move exited Block {blockId}.");
         }
-        if (blockAnchors[blockId] == newAnchor)
+        if (blockPositions[blockId] == newPosition)
         {
             return;
         }
-        ClearBlock(blockId, blockAnchors[blockId]);
-        blockAnchors[blockId] = newAnchor;
-        MarkBlockOccupied(blockId, newAnchor);
+        ClearBlock(blockId, blockPositions[blockId]);
+        blockPositions[blockId] = newPosition;
+        MarkBlockOccupied(blockId, newPosition);
     }
 
 
@@ -206,19 +215,19 @@ public class GameState
         {
             return;
         }
-        ClearBlock(blockId, blockAnchors[blockId]);
+        ClearBlock(blockId, blockPositions[blockId]);
         blockExited[blockId] = true;
         ExitedCount++;
     }
 
 
-    private void ClearBlock(int blockId, Vector2Int anchor)
+    private void ClearBlock(int blockId, Vector2Int position)
     {
         Vector2Int[] offsets = blockOffsets[blockId];
         for (int i = 0; i < offsets.Length; i++)
         {
-            int x = anchor.x + offsets[i].x;
-            int y = anchor.y + offsets[i].y;
+            int x = position.x + offsets[i].x;
+            int y = position.y + offsets[i].y;
             if (IsInBounds(x, y))
             {
                 int idx = ToIndex(x, y);
@@ -231,13 +240,13 @@ public class GameState
     }
 
 
-    private void MarkBlockOccupied(int blockId, Vector2Int anchor)
+    private void MarkBlockOccupied(int blockId, Vector2Int position)
     {
         Vector2Int[] offsets = blockOffsets[blockId];
         for (int i = 0; i < offsets.Length; i++)
         {
-            int x = anchor.x + offsets[i].x;
-            int y = anchor.y + offsets[i].y;
+            int x = position.x + offsets[i].x;
+            int y = position.y + offsets[i].y;
             if (IsInBounds(x, y))
             {
                 int idx = ToIndex(x, y);

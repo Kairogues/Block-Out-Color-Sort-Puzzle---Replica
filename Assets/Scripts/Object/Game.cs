@@ -52,12 +52,6 @@ public class Game : MonoBehaviour
             return;
         }
 
-        HandleDrag();
-
-        CheckForBlockExit();
-
-        CheckForWin();
-
         float nextSeconds = RemainingSeconds - Time.deltaTime;
         if (nextSeconds < 0f)
         {
@@ -98,60 +92,60 @@ public class Game : MonoBehaviour
 
     private void OnMouseDragStarted(Block draggingBlock)
     {
-        
-    }
-
-
-    private void OnMouseDragHovered(Vector2Int cellPosition)
-    {
-        
-    }
-
-
-    private void OnMouseDragReleased()
-    {
-        
-    }
-
-
-    private bool TryBeginDrag(int blockId)
-    {
-        if (IsInputLocked || IsDragging)
+        if (IsInputLocked || IsDragging || !GameState.CanBlockMove(draggingBlock.BlockId))
         {
-            return false;
+            return;
         }
 
-        if (!GameState.IsValidBlockId(blockId) || !GameState.CanBlockMove(blockId))
-        {
-            return false;
-        }
-
-        ActiveDragBlockId = blockId;
+        ActiveDragBlockId = draggingBlock.BlockId;
         if (Status == GameStatus.Ready)
         {
             Status = GameStatus.Playing;
             StatusChanged?.Invoke(Status);
         }
-
-        return true;
     }
 
 
-    private void EndDrag()
+    private void OnMouseDragHovered(Vector2Int cellPosition)
     {
+        if (!IsDragging || Status != GameStatus.Playing)
+        {
+            return;
+        }
+
+        Vector2Int originalPosition = GameState.GetBlockPosition(ActiveDragBlockId);
+        if (cellPosition != originalPosition)
+        {
+            GameState.SetBlockPosition(ActiveDragBlockId, cellPosition);
+            BlockMoved?.Invoke(ActiveDragBlockId, originalPosition, cellPosition);
+        }
+
+        if (GameRule.TryFindMatchingGateExit(GameState, ActiveDragBlockId, cellPosition, out int gateIndex))
+        {
+            HandleBlockExit(ActiveDragBlockId, gateIndex, cellPosition);
+        }
+    }
+
+
+    private void OnMouseDragReleased()
+    {
+        if (!IsDragging)
+        {
+            return;
+        }
+
+        if (TryGetActiveBlockPosition(ActiveDragBlockId, out Vector2Int position))
+        {
+            Vector3 snapPos = new Vector3(
+                position.x * Cell.CELL_SIZE + cellOffset.x,
+                Block.BLOCK_Y_LEVEL,
+                position.y * Cell.CELL_SIZE + cellOffset.y
+            );
+            blockList[ActiveDragBlockId].transform.position = snapPos;
+            Physics.SyncTransforms();
+        }
+
         ActiveDragBlockId = -1;
-    }
-
-
-    private void HandleDrag()
-    {
-        
-    }
-
-
-    private void CheckForBlockExit()
-    {
-        
     }
 
 
@@ -215,10 +209,45 @@ public class Game : MonoBehaviour
                     i, 
                     blockDataList[i].Offsets, 
                     colorPalette.GetColor(blockDataList[i].Color), 
-                    new Vector3(blockDataList[i].WorldPosition.x + cellOffset.x, Block.BLOCK_Y_LEVEL, blockDataList[i].WorldPosition.y + cellOffset.y)
+                    new Vector3(blockDataList[i].GridPosition.x + cellOffset.x, Block.BLOCK_Y_LEVEL, blockDataList[i].GridPosition.y + cellOffset.y)
                 );
 
             blockList.Add(newBlock);
         }
+    }
+
+
+    public bool TryGetActiveBlockPosition(int blockId, out Vector2Int position)
+    {
+        if (GameState.IsValidBlockId(blockId) && !GameState.IsBlockExited(blockId))
+        {
+            position = GameState.GetBlockPosition(blockId);
+            return true;
+        }
+        position = Vector2Int.zero;
+        return false;
+    }
+
+
+    public void Restart()
+    {
+        LevelData level = LevelData;
+        GameState = new GameState(level);
+        ActiveDragBlockId = -1;
+        RemainingSeconds = Math.Max(0f, level.TimerSeconds);
+        Status = GameStatus.Ready;
+        Reset?.Invoke();
+        TimerChanged?.Invoke(RemainingSeconds);
+        StatusChanged?.Invoke(Status);
+    }
+
+
+    private void HandleBlockExit(int blockId, int gateIndex, Vector2Int exitPosition)
+    {
+        GameState.MarkBlockExited(blockId);
+        ActiveDragBlockId = -1;
+        BlockExited?.Invoke(blockId, gateIndex, exitPosition);
+
+        CheckForWin();
     }
 }
